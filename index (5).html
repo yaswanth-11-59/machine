@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Build Your Own ML Library</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg1:#07151f;--bg2:#0c2a36;--ink:#eaf6f7;--mute:#9bb8bf;--gl:rgba(255,255,255,.08);--gl2:rgba(255,255,255,.16);--edge:rgba(255,255,255,.28);--acc:#ffb15c;--acc2:#5ce1e6;--pink:#ff6fae;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root:not([data-theme="dark"]){}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg1:#dff3f5;--bg2:#f4ebe0;--ink:#0d2530;--mute:#46636c;--gl:rgba(255,255,255,.45);--gl2:rgba(255,255,255,.7);--edge:rgba(255,255,255,.9);--acc:#d9701a;--acc2:#0b8f96;--pink:#d6336c;color-scheme:light}}
+:root[data-theme="light"]{--bg1:#dff3f5;--bg2:#f4ebe0;--ink:#0d2530;--mute:#46636c;--gl:rgba(255,255,255,.45);--gl2:rgba(255,255,255,.7);--edge:rgba(255,255,255,.9);--acc:#d9701a;--acc2:#0b8f96;--pink:#d6336c;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--ink);font:400 16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:hidden}
+.orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.orbs i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;animation:drift 22s ease-in-out infinite alternate}
+.orbs i:nth-child(1){width:46vmax;height:46vmax;background:var(--acc2);left:-14vmax;top:-10vmax}
+.orbs i:nth-child(2){width:38vmax;height:38vmax;background:var(--pink);right:-12vmax;top:30vh;animation-delay:-8s;opacity:.4}
+.orbs i:nth-child(3){width:34vmax;height:34vmax;background:var(--acc);left:20vw;bottom:-16vmax;animation-delay:-14s;opacity:.35}
+@keyframes drift{to{transform:translate(6vmax,-4vmax) scale(1.12)}}
+main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:20px 16px 120px}
+h1,h2,h3{font-family:"Bricolage Grotesque",sans-serif;margin:0;letter-spacing:-.02em;line-height:1.05}
+h1{font-size:clamp(2.4rem,9vw,4.2rem);font-weight:800;margin:28px 0 12px}
+h2{font-size:1.7rem;font-weight:700;margin:56px 0 8px}
+p{color:var(--mute);margin:0 0 14px;max-width:60ch}
+.glass{position:relative;background:linear-gradient(135deg,var(--gl2),var(--gl));border:1px solid var(--edge);border-radius:24px;backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -8px 18px rgba(255,255,255,.04);overflow:hidden}
+.glass::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(180px circle at var(--mx,30%) var(--my,0%),rgba(255,255,255,.28),transparent 70%);opacity:var(--o,0);transition:opacity .25s}
+.press{cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .25s,background .25s;font:inherit;color:inherit;text-align:left}
+.press:active{transform:scale(.95) translateY(2px);box-shadow:0 2px 8px rgba(0,0,0,.3),inset 0 3px 10px rgba(0,0,0,.25);transition-duration:.08s}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border-radius:999px}
+.brand{font:700 1rem "Bricolage Grotesque";display:flex;gap:8px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--pink));box-shadow:0 0 14px var(--acc)}
+.sw{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--mute);background:none;border:0;padding:0}
+.sw .t{width:46px;height:28px;border-radius:99px;background:rgba(0,0,0,.28);border:1px solid var(--edge);position:relative;transition:background .3s}
+.sw .t::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:linear-gradient(#fff,#cfe);box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.sw[aria-checked=true] .t{background:var(--acc2)}
+.sw[aria-checked=true] .t::after{transform:translateX(18px)}
+.demo{padding:16px;margin-top:22px}
+.demo svg{width:100%;height:auto;display:block;touch-action:none;border-radius:16px;background:rgba(0,0,0,.18)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat{padding:10px 12px;border-radius:16px;background:rgba(0,0,0,.2);border:1px solid var(--edge)}
+.stat b{display:block;font:700 1.35rem "Bricolage Grotesque";color:var(--acc)}
+.stat span{font-size:.8rem;color:var(--mute)}
+.hint{font-size:.85rem;margin:10px 2px 0}
+.row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ring{width:72px;height:72px;flex:none}
+.ring circle{fill:none;stroke-width:7;stroke-linecap:round}
+.ring .bg{stroke:rgba(255,255,255,.15)}
+.ring .fg{stroke:var(--acc);transition:stroke-dashoffset .6s cubic-bezier(.34,1.56,.64,1)}
+.ring text{fill:var(--ink);font:700 15px "Bricolage Grotesque";text-anchor:middle}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.chip{padding:14px 14px;border-radius:18px;display:flex;gap:10px;align-items:center;font-weight:500;min-height:60px;width:100%}
+.chip .ck{flex:none;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--edge);display:grid;place-items:center;font-size:13px;color:transparent;background:rgba(0,0,0,.2);transition:.25s}
+.chip[aria-pressed=true]{background:linear-gradient(135deg,rgba(92,225,230,.35),rgba(255,255,255,.1));border-color:var(--acc2)}
+.chip[aria-pressed=true] .ck{background:var(--acc2);color:#04222a;border-color:var(--acc2)}
+.chip small{display:block;color:var(--mute);font-weight:400;font-size:.76rem}
+.seg{display:flex;position:relative;padding:5px;border-radius:999px;margin:14px 0}
+.seg button{flex:1;position:relative;z-index:1;background:none;border:0;padding:12px 8px;font:600 .95rem "Instrument Sans";color:var(--mute);cursor:pointer;transition:color .3s}
+.seg button[aria-selected=true]{color:var(--ink)}
+.thumb{position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.12));border:1px solid var(--edge);box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.metrics{display:grid;gap:10px}
+.met{padding:16px 18px;border-radius:20px}
+.met h3{font-size:1.1rem;margin-bottom:4px}
+.met p{margin:0;font-size:.92rem}
+.rule{padding:0;margin-bottom:10px;border-radius:20px;width:100%;display:block}
+.rule summary{list-style:none;padding:16px 18px;font-weight:600;display:flex;justify-content:space-between;gap:12px;cursor:pointer}
+.rule summary::-webkit-details-marker{display:none}
+.rule summary::after{content:"+";font-size:1.3rem;line-height:1;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.rule[open] summary::after{transform:rotate(45deg)}
+.rule div{padding:0 18px 16px;color:var(--mute);font-size:.94rem}
+.tl{display:grid;gap:12px}
+.step{padding:16px 18px;border-radius:22px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center}
+.step .when{font:800 1.5rem "Bricolage Grotesque";color:var(--acc);grid-row:span 2}
+.step h3{font-size:1.1rem}
+.step p{margin:0;font-size:.9rem}
+.dock{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5;display:flex;gap:4px;padding:6px;border-radius:999px}
+.dock a{padding:11px 14px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;font-size:.88rem;transition:transform .35s cubic-bezier(.34,1.56,.64,1),background .2s}
+.dock a:active{transform:scale(.92);background:var(--gl2)}
+.toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-90px);z-index:9;padding:10px 18px;border-radius:99px;transition:transform .5s cubic-bezier(.34,1.56,.64,1);font-weight:600;font-size:.9rem}
+.toast.on{transform:translate(-50%,0)}
+@media (max-width:420px){.chips{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="toast glass" id="toast" role="status"></div>
+<main>
+<div class="bar glass"><span class="brand"><span class="dot"></span>ML from scratch</span>
+<button class="sw press" id="hap" role="switch" aria-checked="true" aria-label="Haptic feedback"><span>Haptics</span><span class="t"></span></button></div>
+
+<h1>Build the library before you use one.</h1>
+<p>Seven algorithms, two metric families and one Kaggle competition, all written with only NumPy and Pandas. Drag the points below to see what a from-scratch regression computes.</p>
+
+<section class="glass demo" id="top">
+<svg id="plot" viewBox="0 0 320 200" aria-label="Draggable scatter plot with fitted line"></svg>
+<div class="stats">
+<div class="stat"><b id="mae">–</b><span>MAE</span></div>
+<div class="stat"><b id="mse">–</b><span>MSE</span></div>
+<div class="stat"><b id="r2">–</b><span>R² score</span></div>
+</div>
+<p class="hint">Drag any point. Tap empty space to add one. Double-tap a point to remove it.</p>
+</section>
+
+<h2 id="build">What you build</h2>
+<p>Tick each algorithm as you finish it. Progress stays on this device.</p>
+<div class="glass" style="padding:18px">
+<div class="row">
+<svg class="ring" viewBox="0 0 72 72"><circle class="bg" cx="36" cy="36" r="30"/><circle class="fg" id="fg" cx="36" cy="36" r="30" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 36 36)"/><text id="pct" x="36" y="41">0%</text></svg>
+<div><h3 id="cnt">0 of 9 done</h3><p style="margin:2px 0 0;font-size:.9rem">Required first, then stretch goals.</p></div>
+</div>
+<div class="chips" id="chips"></div>
+</div>
+
+<h2 id="eval">How it’s scored</h2>
+<div class="seg glass" role="tablist" id="seg">
+<span class="thumb" id="thumb"></span>
+<button class="press" role="tab" aria-selected="true" data-i="0">Regression</button>
+<button class="press" role="tab" aria-selected="false" data-i="1">Classification</button>
+</div>
+<div class="metrics" id="metrics"></div>
+
+<h2 id="rules">Ground rules</h2>
+<details class="rule glass press"><summary>Everything from scratch</summary><div>All required algorithms are implemented from scratch, in both the library and the Kaggle competition.</div></details>
+<details class="rule glass press"><summary>NumPy and Pandas only</summary><div>Only these two may be used for the implementations. Kaggle code limits will be shared in the competition itself.</div></details>
+<details class="rule glass press"><summary>Plot with anything</summary><div>Matplotlib, Seaborn, Plotly and similar are allowed in both the library and the competition.</div></details>
+<details class="rule glass press"><summary>Notebooks for demos</summary><div>Use Jupyter Notebook or Google Colab for demonstrations.</div></details>
+<details class="rule glass press"><summary>Datasets</summary><div>Datasets will be shared. You may also experiment with other relevant datasets of your choice.</div></details>
+
+<h2 id="ship">What you hand in</h2>
+<div class="chips" id="ships"></div>
+
+<h2 id="time">Timeline</h2>
+<div class="tl">
+<div class="step glass"><span class="when">Dec</span><h3>Mid evaluation</h3><p>3rd week of December, online. A PDF of topics to study will be provided.</p></div>
+<div class="step glass"><span class="when">Jan</span><h3>End evaluation</h3><p>After you come to campus. Code review and other assessments.</p></div>
+<div class="step glass"><span class="when">TBA</span><h3>Kaggle competition</h3><p>Details and deadline will be communicated later.</p></div>
+</div>
+</main>
+<nav class="dock glass" aria-label="Sections"><a href="#top">Demo</a><a href="#build">Build</a><a href="#eval">Score</a><a href="#time">Dates</a></nav>
+
+<script>
+(function(){
+var on=true;
+function hap(p){if(on&&navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}}
+var toastEl=document.getElementById('toast'),tt;
+function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){toastEl.classList.remove('on')},1800)}
+var hb=document.getElementById('hap');
+hb.onclick=function(){on=!on;hb.setAttribute('aria-checked',on);if(on)hap(20);toast(on?'Haptics on':'Haptics off')};
+/* specular highlight follows the finger */
+document.addEventListener('pointermove',function(e){var g=e.target.closest&&e.target.closest('.glass');if(!g)return;var r=g.getBoundingClientRect();g.style.setProperty('--mx',(e.clientX-r.left)+'px');g.style.setProperty('--my',(e.clientY-r.top)+'px');g.style.setProperty('--o',1)});
+document.addEventListener('pointerleave',function(e){if(e.target.style)e.target.style.setProperty('--o',0)},true);
+document.addEventListener('pointerdown',function(e){if(e.target.closest('.press,.dock a'))hap(8)});
+
+/* regression demo */
+var pts=[[1,2.2],[2.5,3.4],[4,4.1],[5.5,6.2],[7,6.6],[8.5,8.4]];
+var svg=document.getElementById('plot'),NS='http://www.w3.org/2000/svg';
+function px(x){return 20+x*28}function py(y){return 180-y*16}
+function fit(){var n=pts.length;if(n<2)return null;var sx=0,sy=0;pts.forEach(function(p){sx+=p[0];sy+=p[1]});var mx=sx/n,my=sy/n,num=0,den=0;pts.forEach(function(p){num+=(p[0]-mx)*(p[1]-my);den+=(p[0]-mx)*(p[0]-mx)});var a=den?num/den:0;return{a:a,b:my-a*mx,my:my}}
+function draw(){
+var f=fit();svg.innerHTML='';
+var g=document.createElementNS(NS,'g');
+for(var i=0;i<=10;i+=2){g.innerHTML+='<line x1="'+px(i)+'" y1="20" x2="'+px(i)+'" y2="180" stroke="rgba(255,255,255,.08)"/><line x1="20" y1="'+py(i)+'" x2="300" y2="'+py(i)+'" stroke="rgba(255,255,255,.08)"/>'}
+svg.appendChild(g);
+var m=document.getElementById('mae'),s=document.getElementById('mse'),r=document.getElementById('r2');
+if(f){
+svg.insertAdjacentHTML('beforeend','<line x1="'+px(0)+'" y1="'+py(f.b)+'" x2="'+px(10)+'" y2="'+py(f.a*10+f.b)+'" stroke="#ffb15c" stroke-width="3" stroke-linecap="round"/>');
+var ae=0,se=0,st=0;pts.forEach(function(p){var e=p[1]-(f.a*p[0]+f.b);ae+=Math.abs(e);se+=e*e;st+=(p[1]-f.my)*(p[1]-f.my);svg.insertAdjacentHTML('beforeend','<line x1="'+px(p[0])+'" y1="'+py(p[1])+'" x2="'+px(p[0])+'" y2="'+py(f.a*p[0]+f.b)+'" stroke="#ff6fae" stroke-dasharray="3 3" opacity=".8"/>')});
+m.textContent=(ae/pts.length).toFixed(2);s.textContent=(se/pts.length).toFixed(2);r.textContent=st?(1-se/st).toFixed(2):'–'}
+else{m.textContent=s.textContent=r.textContent='–'}
+pts.forEach(function(p,i){var c=document.createElementNS(NS,'circle');c.setAttribute('cx',px(p[0]));c.setAttribute('cy',py(p[1]));c.setAttribute('r',9);c.setAttribute('fill','#5ce1e6');c.setAttribute('stroke','#fff');c.setAttribute('stroke-width',2);c.style.cursor='grab';c.dataset.i=i;svg.appendChild(c)})}
+var drag=null,lastTap=0;
+function loc(e){var r=svg.getBoundingClientRect(),k=320/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]}
+svg.addEventListener('pointerdown',function(e){var t=e.target;if(t.tagName==='circle'){var i=+t.dataset.i,now=Date.now();if(now-lastTap<320&&pts.length>2){pts.splice(i,1);hap([14,30,14]);draw();return}lastTap=now;drag=i;svg.setPointerCapture(e.pointerId);hap(12)}else{var l=loc(e);if(pts.length<14){pts.push([Math.max(0,Math.min(10,(l[0]-20)/28)),Math.max(0,Math.min(10,(180-l[1])/16))]);hap(10);draw()}}});
+var lastBuzz=0;
+svg.addEventListener('pointermove',function(e){if(drag===null)return;var l=loc(e);pts[drag]=[Math.max(0,Math.min(10,(l[0]-20)/28)),Math.max(0,Math.min(10,(180-l[1])/16))];var n=Date.now();if(n-lastBuzz>60){hap(4);lastBuzz=n}draw()});
+svg.addEventListener('pointerup',function(){drag=null});
+draw();
+
+/* checklists with saved progress */
+var store={};try{store=JSON.parse(localStorage.getItem('mlprog')||'{}')}catch(e){}
+function save(){try{localStorage.setItem('mlprog',JSON.stringify(store))}catch(e){}}
+var algos=[['Linear regression','Required'],['Polynomial regression','Required'],['Logistic regression','Required'],['Neural network','Any layers and neurons'],['Decision trees','Required'],['K-nearest neighbors','Required'],['K-means clustering','Required'],['Optimizers','Momentum, RMSProp, Adam'],['Batch norm and dropout','Bonus']];
+var ships=[['Algorithm repository','Code, from scratch'],['Algorithm report','Methods and design decisions'],['Kaggle code','From-scratch implementations'],['Kaggle report','Experiments, kept and discarded, with reasons']];
+function chips(id,list,pre,cb){var box=document.getElementById(id);list.forEach(function(a,i){var b=document.createElement('button');b.className='chip glass press';var k=pre+i;b.setAttribute('aria-pressed',!!store[k]);b.innerHTML='<span class="ck">✓</span><span>'+a[0]+'<small>'+a[1]+'</small></span>';b.onclick=function(){store[k]=!store[k];b.setAttribute('aria-pressed',!!store[k]);save();hap(store[k]?[10,40,18]:6);if(cb)cb()};box.appendChild(b)})}
+function prog(){var d=algos.filter(function(_,i){return store['a'+i]}).length,n=algos.length;document.getElementById('fg').setAttribute('stroke-dashoffset',188.5*(1-d/n));document.getElementById('pct').textContent=Math.round(100*d/n)+'%';document.getElementById('cnt').textContent=d+' of '+n+' done';if(d===n){hap([20,50,20,50,40]);toast('Library complete')}}
+chips('chips',algos,'a',prog);chips('ships',ships,'s');prog();
+
+/* metrics segmented control */
+var M=[[['MAE','Mean absolute error: the average size of the miss.'],['MSE','Mean squared error: big misses count extra.'],['R² score','How much of the variance your model explains.']],[['Accuracy','Share of predictions that were right.'],['Balanced accuracy','Average recall per class, fair on uneven data.'],['F1 score','Balance of precision and recall.']]];
+var seg=document.getElementById('seg'),th=document.getElementById('thumb'),mt=document.getElementById('metrics');
+function showM(i){mt.innerHTML=M[i].map(function(m){return '<div class="met glass"><h3>'+m[0]+'</h3><p>'+m[1]+'</p></div>'}).join('');th.style.transform='translateX('+(i*100)+'%)';[].forEach.call(seg.querySelectorAll('button'),function(b,j){b.setAttribute('aria-selected',j===i)})}
+seg.addEventListener('click',function(e){var b=e.target.closest('button');if(b){showM(+b.dataset.i);hap([8,30,8])}});
+showM(0);
+document.querySelectorAll('.rule').forEach(function(d){d.addEventListener('toggle',function(){hap(d.open?12:6)})});
+})();
+</script>
+</body>
+</html>
